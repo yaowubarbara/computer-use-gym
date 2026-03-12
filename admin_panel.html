@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Order Admin Panel</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 16px; font-size: 14px; }
+h1 { font-size: 20px; margin-bottom: 12px; color: #333; }
+h2 { font-size: 16px; margin-bottom: 8px; color: #555; }
+
+/* Order Table */
+#order-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; background: white; }
+#order-table th { background: #2c3e50; color: white; padding: 8px 10px; text-align: left; font-size: 13px; }
+#order-table td { padding: 7px 10px; border-bottom: 1px solid #ddd; font-size: 13px; cursor: pointer; }
+#order-table tr:hover { background: #eaf2ff; }
+#order-table tr.selected { background: #d4e6ff; font-weight: bold; }
+.status-created { color: #2980b9; }
+.status-paid { color: #27ae60; }
+.status-shipped { color: #8e44ad; }
+.status-delivered { color: #16a085; }
+.status-cancelled { color: #e74c3c; }
+.status-refunded { color: #d35400; }
+
+/* Action Panel */
+#action-panel { background: white; padding: 16px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.action-section { margin-bottom: 12px; padding: 10px; border: 1px solid #e0e0e0; border-radius: 4px; }
+.action-section h3 { font-size: 14px; margin-bottom: 8px; color: #2c3e50; }
+
+/* Radio Groups */
+.radio-group { display: flex; gap: 12px; margin: 6px 0; flex-wrap: wrap; }
+.radio-group label { display: flex; align-items: center; gap: 4px; cursor: pointer; padding: 4px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+.radio-group label:hover { background: #eaf2ff; }
+.radio-group input[type="radio"]:checked + span { font-weight: bold; color: #2c3e50; }
+.radio-group label:has(input:checked) { border-color: #2980b9; background: #eaf2ff; }
+
+/* Input Fields */
+.field { margin: 6px 0; }
+.field label { display: inline-block; width: 110px; font-size: 13px; color: #555; }
+.field input { padding: 5px 8px; border: 1px solid #ccc; border-radius: 3px; font-size: 13px; width: 200px; }
+
+/* Buttons */
+.btn { padding: 8px 20px; font-size: 14px; font-weight: bold; color: white; border: none; border-radius: 4px; cursor: pointer; margin-top: 8px; }
+.btn-create { background: #2980b9; }
+.btn-pay { background: #27ae60; }
+.btn-ship { background: #8e44ad; }
+.btn-deliver { background: #16a085; }
+.btn-cancel { background: #e74c3c; }
+.btn-refund { background: #d35400; }
+.btn:hover { opacity: 0.85; }
+.btn:disabled { background: #bbb; cursor: not-allowed; }
+
+/* Status Bar */
+#status-bar { margin-top: 10px; padding: 8px; font-size: 13px; border-radius: 4px; }
+.status-ok { background: #d4edda; color: #155724; }
+.status-err { background: #f8d7da; color: #721c24; }
+
+/* Layout */
+.two-col { display: flex; gap: 16px; }
+.two-col > div { flex: 1; }
+</style>
+</head>
+<body>
+
+<h1>Order Management — Admin Panel</h1>
+
+<!-- Order Table -->
+<table id="order-table">
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Customer</th>
+  <th>Product</th>
+  <th>Qty</th>
+  <th>Price</th>
+  <th>Total</th>
+  <th>Status</th>
+  <th>Payment</th>
+  <th>Carrier</th>
+</tr>
+</thead>
+<tbody id="order-tbody">
+<tr><td colspan="9" style="text-align:center;color:#999;padding:20px;">No orders yet. Create one below.</td></tr>
+</tbody>
+</table>
+
+<div id="selected-info" style="margin-bottom:10px;font-size:13px;color:#555;">
+  Selected: <strong id="selected-id">None</strong>
+</div>
+
+<!-- Action Panel -->
+<div id="action-panel">
+<div class="two-col">
+
+<!-- Left: Create Order -->
+<div>
+<div class="action-section">
+  <h3>Create New Order</h3>
+  <div class="field"><label>Customer Name:</label><input type="text" id="inp-customer" value="Alice Martin"></div>
+  <div class="field"><label>Product:</label><input type="text" id="inp-product" value="Laptop"></div>
+  <div class="field"><label>Quantity:</label><input type="number" id="inp-quantity" value="1" min="1"></div>
+  <div class="field"><label>Price ($):</label><input type="number" id="inp-price" value="999.99" step="0.01" min="0"></div>
+  <button class="btn btn-create" onclick="createOrder()">Create Order</button>
+</div>
+</div>
+
+<!-- Right: Actions on Selected Order -->
+<div>
+
+<!-- Pay -->
+<div class="action-section">
+  <h3>Pay Order</h3>
+  <div>Payment Method:</div>
+  <div class="radio-group">
+    <label><input type="radio" name="payment" value="card" checked><span>Credit Card</span></label>
+    <label><input type="radio" name="payment" value="bank_transfer"><span>Bank Transfer</span></label>
+    <label><input type="radio" name="payment" value="paypal"><span>PayPal</span></label>
+  </div>
+  <button class="btn btn-pay" onclick="payOrder()">Pay Selected Order</button>
+</div>
+
+<!-- Ship -->
+<div class="action-section">
+  <h3>Ship Order</h3>
+  <div>Shipping Carrier:</div>
+  <div class="radio-group">
+    <label><input type="radio" name="carrier" value="standard" checked><span>Standard</span></label>
+    <label><input type="radio" name="carrier" value="fedex"><span>FedEx</span></label>
+    <label><input type="radio" name="carrier" value="ups"><span>UPS</span></label>
+    <label><input type="radio" name="carrier" value="dhl"><span>DHL</span></label>
+  </div>
+  <button class="btn btn-ship" onclick="shipOrder()">Ship Selected Order</button>
+</div>
+
+<!-- Deliver / Cancel / Refund -->
+<div class="action-section">
+  <h3>Other Actions</h3>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button class="btn btn-deliver" onclick="deliverOrder()">Deliver</button>
+    <button class="btn btn-cancel" onclick="cancelOrder()">Cancel</button>
+    <button class="btn btn-refund" onclick="refundOrder()">Refund</button>
+  </div>
+  <div class="field" style="margin-top:6px;"><label>Refund Reason:</label><input type="text" id="inp-reason" value="Product defective"></div>
+</div>
+
+</div>
+</div>
+</div>
+
+<div id="status-bar"></div>
+
+<script>
+const API = '';
+let selectedOrderId = null;
+
+async function fetchOrders() {
+  const resp = await fetch(API + '/api/orders');
+  const orders = await resp.json();
+  const tbody = document.getElementById('order-tbody');
+  if (orders.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#999;padding:20px;">No orders yet. Create one below.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = orders.map(o => `
+    <tr class="${o.id === selectedOrderId ? 'selected' : ''}" onclick="selectOrder('${o.id}')">
+      <td>${o.id}</td>
+      <td>${o.customer_name}</td>
+      <td>${o.product}</td>
+      <td>${o.quantity}</td>
+      <td>$${o.price.toFixed(2)}</td>
+      <td>$${o.total.toFixed(2)}</td>
+      <td class="status-${o.status}">${o.status.toUpperCase()}</td>
+      <td>${o.payment_method || '—'}</td>
+      <td>${o.carrier || '—'}</td>
+    </tr>
+  `).join('');
+}
+
+function selectOrder(id) {
+  selectedOrderId = id;
+  document.getElementById('selected-id').textContent = id;
+  fetchOrders();
+}
+
+function showStatus(msg, ok) {
+  const bar = document.getElementById('status-bar');
+  bar.textContent = msg;
+  bar.className = ok ? 'status-ok' : 'status-err';
+}
+
+async function apiCall(method, path, body) {
+  try {
+    const opts = { method, headers: {'Content-Type': 'application/json'} };
+    if (body) opts.body = JSON.stringify(body);
+    const resp = await fetch(API + path, opts);
+    const data = await resp.json();
+    if (!resp.ok) {
+      showStatus(`Error: ${data.detail || JSON.stringify(data)}`, false);
+      return null;
+    }
+    showStatus(`Success: ${method} ${path}`, true);
+    await fetchOrders();
+    return data;
+  } catch(e) {
+    showStatus(`Network error: ${e.message}`, false);
+    return null;
+  }
+}
+
+async function createOrder() {
+  const data = await apiCall('POST', '/api/orders', {
+    customer_name: document.getElementById('inp-customer').value,
+    product: document.getElementById('inp-product').value,
+    quantity: parseInt(document.getElementById('inp-quantity').value),
+    price: parseFloat(document.getElementById('inp-price').value),
+  });
+  if (data) selectOrder(data.id);
+}
+
+async function payOrder() {
+  if (!selectedOrderId) { showStatus('Select an order first', false); return; }
+  const method = document.querySelector('input[name="payment"]:checked').value;
+  await apiCall('POST', `/api/orders/${selectedOrderId}/pay`, { payment_method: method });
+}
+
+async function shipOrder() {
+  if (!selectedOrderId) { showStatus('Select an order first', false); return; }
+  const carrier = document.querySelector('input[name="carrier"]:checked').value;
+  await apiCall('POST', `/api/orders/${selectedOrderId}/ship`, { carrier: carrier });
+}
+
+async function deliverOrder() {
+  if (!selectedOrderId) { showStatus('Select an order first', false); return; }
+  await apiCall('POST', `/api/orders/${selectedOrderId}/deliver`, {});
+}
+
+async function cancelOrder() {
+  if (!selectedOrderId) { showStatus('Select an order first', false); return; }
+  await apiCall('POST', `/api/orders/${selectedOrderId}/cancel`, {});
+}
+
+async function refundOrder() {
+  if (!selectedOrderId) { showStatus('Select an order first', false); return; }
+  const reason = document.getElementById('inp-reason').value;
+  await apiCall('POST', `/api/orders/${selectedOrderId}/refund`, { reason: reason });
+}
+
+// Auto-refresh
+fetchOrders();
+setInterval(fetchOrders, 2000);
+</script>
+</body>
+</html>

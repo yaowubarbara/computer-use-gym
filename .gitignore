@@ -1,0 +1,11 @@
+__pycache__/
+eval_results/
+demos/
+*.pyc
+.env
+debug_*.py
+test_*.py
+check_*.py
+run_failed.py
+runner.sh
+run_all.sh
